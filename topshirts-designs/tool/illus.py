@@ -38,15 +38,20 @@ def setup(work_dir, lib_path):
     src = open(lib_path).read(); a = src.index('MAXW, MAXH, TOP'); b = src.index('def preview')
     g = globals(); g['D'] = work_dir; exec(src[a:b], g)
 
-def cutout(path):
-    im = Image.open(path).convert('RGBA'); arr = np.array(im).astype(int)
-    r, g, bl = arr[..., 0], arr[..., 1], arr[..., 2]
-    mag = (r > 150) & (bl > 150) & (g < 120) & (np.abs(r - bl) < 90)
-    lab, n = ndimage.label(mag)
+def cutout(path, tol=70):
+    """Remove the flat magenta-ish background. The background color is sampled from the image border
+    (KIE sometimes returns a duller magenta), so it works for any flat backdrop."""
+    im = Image.open(path).convert('RGBA'); arr = np.array(im).astype(int)[..., :3]
+    edge = np.concatenate([arr[0], arr[-1], arr[:, 0], arr[:, -1]])
+    bgc = np.median(edge, axis=0)
+    dist = np.sqrt(((arr - bgc) ** 2).sum(-1))
+    near = dist < tol
+    lab, n = ndimage.label(near)
     border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(border))
-    strict = (r > 190) & (bl > 190) & (g < 100)
-    bg = ndimage.binary_dilation(bg | ndimage.binary_opening(strict, iterations=2), iterations=3)
+    # enclosed pockets of background (e.g. inside an open beak): very close to the bg color and not tiny
+    holes = ndimage.binary_opening(dist < tol * 0.6, iterations=3)
+    bg = ndimage.binary_dilation(bg | holes, iterations=3)
     im.putalpha(Image.fromarray(np.where(bg, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)))
     return im.crop(im.getbbox())
 
