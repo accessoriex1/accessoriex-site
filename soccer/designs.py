@@ -80,7 +80,7 @@ def mama_es(t,role='MAMÁ',name='MIA',num='7',**k):
 def senior(t,role='SOCCER MOM',name='MIA',num='7',year='2027',**k):
     s=ARC('SENIOR',2250,4050,3050,560,'Graduate',t['FG'],ls=160,pid='s1')
     s+=T(role,2250+30,2080+30,800,'Alfa Slab One',t['ACC'],fit=3900)+T(role,2250,2080,800,'Alfa Slab One',t['FG'],fit=3900)
-    s+=f'<rect x="560" y="2400" width="800" height="18" fill="{t["FG"]}"/><rect x="3140" y="2400" width="800" height="18" fill="{t["FG"]}"/>'
+    s+=f'<rect x="560" y="2400" width="560" height="18" fill="{t["FG"]}"/><rect x="3380" y="2400" width="560" height="18" fill="{t["FG"]}"/>'
     s+=T('CLASS OF',2250,2490,230,'Oswald',t['FG'],ls=170,weight=600)
     s+=shadow(lambda c:T(year,2250,3780,1400,'Alfa Slab One',c,stroke=c,sw=56,ls=30),42,42,t['FG'])
     s+=T(year,2250,3780,1400,'Alfa Slab One',t['ACC'],stroke=t['FG'],sw=56,ls=30)
