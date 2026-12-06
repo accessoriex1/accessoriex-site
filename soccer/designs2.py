@@ -36,7 +36,7 @@ def speed(t,role='MOM',name='MIA',num='7',**k):
     return grit(s)
 def pennant(t,role='SOCCER MOM',name='MIA',num='7',**k):
     s=ARC(role,2250,4350,3300,640,'Alfa Slab One',t['FG'],ls=40,pid='p1',fit=4200)
-    g='<g transform="rotate(-7 2250 2700)">'
+    g='<g transform="translate(2330 2700) rotate(-7) scale(0.9) translate(-2250 -2700)">'
     g+=f'<polygon points="430,1880 430,3520 4150,2700" fill="{t["FG"]}"/>'
     g+=f'<polygon points="560,2080 560,3320 3560,2700" fill="none" stroke="{t["ACC"]}" stroke-width="22" stroke-dasharray="70 46"/>'
     g+=f'<rect x="330" y="1840" width="150" height="1720" fill="{t["ACC"]}"/>'
