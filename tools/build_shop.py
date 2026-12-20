@@ -1,15 +1,19 @@
-"""Builds shop.html (every live Etsy item) and the homepage #videos section from tools/products.tsv and VIDEOS below.
+"""Builds shop.html (every item live on TikTok Shop) and the homepage #videos section from tools/products.tsv and VIDEOS below.
 Run from the repo root: python3 tools/build_shop.py"""
 import html, re, json
 
 E = html.escape
+# Etsy shop closed 2026-12: only products that are live on TikTok Shop are listed, linked to TikTok Shop.
+TT = dict(l.split("\t") for l in open("tools/tiktok_map.tsv", encoding="utf-8").read().split("\n") if l)
 rows = []
 for ln in open("tools/products.tsv", encoding="utf-8"):
     ln = ln.rstrip("\n")
     if not ln:
         continue
     lid, img, price, title = ln.split("\t")
-    rows.append(dict(url="https://www.etsy.com/listing/" + lid, img="https://images.printify.com/mockup/" + img,
+    if lid.split("/")[0] not in TT:
+        continue
+    rows.append(dict(url="https://www.tiktok.com/shop/pdp/" + TT[lid.split("/")[0]], img="https://images.printify.com/mockup/" + img,
                      price=float(price), title=title))
 
 TYPES = [("Sweatshirts", r"sweatshirt"), ("Shirts", r"\bshirts?\b|\btee\b"), ("Ornaments", r"ornament"),
@@ -37,7 +41,7 @@ def short(t):
     return t.split(",")[0]
 
 
-def card(r, btn="Shop on Etsy"):
+def card(r, btn="Shop on TikTok"):
     tl = r["title"].lower()
     tags = " ".join(k for k, rx in TAGS.items() if re.search(rx, tl))
     rest = ", ".join(x.strip() for x in r["title"].split(",")[1:])
@@ -57,8 +61,8 @@ order = [t for t, _ in TYPES] + ["More gifts"]
 
 src = open("gifts-for-grandma.html", encoding="utf-8").read()
 head = src[:src.index("<script type=\"application/ld+json\">")]
-TITLE = "Shop All Personalized Gifts: Sweatshirts, Ornaments, Mugs and Blankets | Accessoriex"
-DESC = f"Every Accessoriex personalized gift in one place: {len(rows)} sweatshirts, shirts, ornaments, mugs, blankets and ring dishes with the names you choose. Made to order in the US."
+TITLE = "Shop All Gifts: Shirts and Sweatshirts | Accessoriex"
+DESC = f"Every Accessoriex design in one place: {len(rows)} shirts and sweatshirts for family, holidays and gifts. Made to order in the US, checkout on TikTok Shop."
 head = re.sub(r"<title>.*?</title>", f"<title>{E(TITLE)}</title>", head, flags=re.S)
 head = re.sub(r'(<meta name="description" content=")[^"]*', lambda m: m.group(1) + E(DESC), head)
 head = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + E(TITLE), head)
@@ -74,13 +78,13 @@ extra_css = """<style>
 </style>
 """
 NAV = '<header class="site-header"><div class="wrap"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Accessoriex</a><nav class="nav" aria-label="Main"><a class="nav-link" href="/shop.html">Shop all</a><a class="nav-link" href="/gifts-for-grandma.html">Grandma gifts</a><a class="nav-link" href="/custom-pet-gifts.html">Pet gifts</a><a class="nav-link" href="/regalos-para-abuela.html">Para Abuela</a><a class="btn btn-primary btn-small" href="/#videos">Videos</a></nav></div></header>'
-FOOT = '<footer class="site-footer"><div class="wrap"><div class="footer-top"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Accessoriex</a><div class="footer-links"><a href="/shop.html">Shop all</a><a href="/#videos">Videos</a><a href="/gifts-for-grandma.html">Gifts for Grandma</a><a href="/custom-pet-gifts.html">Custom pet gifts</a><a href="/regalos-para-abuela.html">Regalos para Abuela</a></div></div><div class="legal"><p>Our own designs, sold through our Etsy shop and made to order by our US print partner. Photos are product mockups; names shown are examples.</p><p>© 2026 Accessoriex</p></div></div></footer>'
+FOOT = '<footer class="site-footer"><div class="wrap"><div class="footer-top"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Accessoriex</a><div class="footer-links"><a href="/shop.html">Shop all</a><a href="/#videos">Videos</a><a href="/gifts-for-grandma.html">Gifts for Grandma</a><a href="/custom-pet-gifts.html">Custom pet gifts</a><a href="/regalos-para-abuela.html">Regalos para Abuela</a></div></div><div class="legal"><p>Our own designs, sold through TikTok Shop and made to order by our US print partner. Photos are product mockups; names shown are examples.</p><p>© 2026 Accessoriex</p></div></div></footer>'
 itemlist = {"@context": "https://schema.org", "@type": "ItemList", "name": "Accessoriex personalized gifts",
             "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": r["url"], "name": short(r["title"])} for i, r in enumerate(rows)]}
 body = [head, extra_css, '<script type="application/ld+json">' + json.dumps(itemlist) + "</script>\n</head>\n<body>\n", NAV,
-        '\n<main>\n<section class="wrap personalized" style="padding-top:48px">\n<span class="eyebrow">Made by us · Personalized · Made to order in the US</span>\n',
+        '\n<main>\n<section class="wrap personalized" style="padding-top:48px">\n<span class="eyebrow">Made by us · Made to order in the US</span>\n',
         f'<h1 style="font-size:var(--step-4);margin:8px 0 12px">Shop all {len(rows)} gifts</h1>\n',
-        '<p class="sub">Every piece is printed with the names, dates or photo you choose, then shipped from our US print partner. You check out securely on Etsy. For Christmas delivery in the US, order by December 10.</p>\n',
+        '<p class="sub">Every piece is printed to order and shipped from our US print partner. You check out securely on TikTok Shop.</p>\n',
         '<input class="shop-search" id="shop-q" type="search" placeholder="Search: Nana, dog, ornament, bride…" aria-label="Search gifts">\n<div class="chips" role="group" aria-label="Filter by who it\'s for">\n']
 for k, label in CHIPS:
     body.append(f'<button class="chip" type="button" data-chip="{k}" aria-pressed="{"true" if k == "all" else "false"}">{label}</button>\n')
@@ -91,7 +95,7 @@ for t in order:
     body.append(f'<div class="shop-group"><h2>{t} <small style="font-size:.6em;color:var(--muted)">({len(groups[t])})</small></h2>\n<div class="pgift-grid">\n')
     body += [card(r) for r in groups[t]]
     body.append("</div></div>\n")
-body.append('<p class="shop-empty" id="shop-empty" hidden>Nothing matches yet. Try another word, or message us on Etsy for a custom request.</p>\n</section>\n</main>\n')
+body.append('<p class="shop-empty" id="shop-empty" hidden>Nothing matches yet. Try another word, or browse every category above.</p>\n</section>\n</main>\n')
 body.append(FOOT)
 body.append("""
 <script>
@@ -120,7 +124,7 @@ open("shop.html", "w", encoding="utf-8").write("".join(body))
 
 # ---------- Homepage videos section ----------
 VIDEOS = [
-    ("vF-6XS3hALU", "Grandma sweatshirt with every grandkid's name", "7706600744966688014", "Dfkef7biWr3", ("etsy", "https://www.etsy.com/listing/4613660148/custom-grandma-sweatshirt-with-grandkids")),
+    ("vF-6XS3hALU", "Grandma sweatshirt with every grandkid's name", "7706600744966688014", "Dfkef7biWr3", ("anchor", "/shop.html")),
     ("xJbXpI1MD7w", "Make a rental look finished in 3 easy moves", "7706639539091082510", "Dfkvb5dEbEH", ("anchor", "#picks-title")),
     ("gohZ86YhvnU", "Make a guest bed feel like a hotel bed", "7706376172585635086", "Dfi6tgLigM0", ("product", "topper")),
     ("DV0NM4JGFqI", "3 hotel details for a tidy bathroom counter", "7706267867737623822", "DfiKpD7Gezi", ("product", "caddy")),
